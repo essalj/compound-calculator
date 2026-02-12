@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>💰 Compounding Calculator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        .gradient-text {
+            background: linear-gradient(135deg, #10B981, #3B82F6, #8B5CF6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 8px;
+            border-radius: 4px;
+            background: linear-gradient(to right, #10B981, #3B82F6);
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: white;
+            border: 3px solid #3B82F6;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+        }
+        .number-animate {
+            transition: all 0.5s ease;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 min-h-screen text-white">
+    <div class="max-w-7xl mx-auto px-4 py-8">
+        <!-- Header -->
+        <header class="text-center mb-12">
+            <h1 class="text-5xl md:text-6xl font-bold mb-4">
+                <span class="gradient-text">Compound Interest</span>
+                <span class="text-white"> Calculator</span>
+            </h1>
+            <p class="text-gray-400 text-lg">Watch your money grow with the power of compounding</p>
+        </header>
+
+        <div class="grid lg:grid-cols-2 gap-8">
+            <!-- Input Panel -->
+            <div class="bg-gray-800/50 backdrop-blur-sm rounded-2xl p-6 border border-gray-700 card-hover">
+                <h2 class="text-2xl font-bold mb-6 text-blue-400">📊 Your Investment</h2>
+                
+                <!-- Initial Investment -->
+                <div class="mb-6">
+                    <label class="flex justify-between mb-2">
+                        <span class="text-gray-300">Initial Investment</span>
+                        <span class="text-green-400 font-bold" id="initialDisplay">$10,000</span>
+                    </label>
+                    <input type="range" id="initial" min="0" max="1000000" step="1000" value="10000" 
+                           class="w-full mb-2" oninput="updateCalculator()">
+                    <input type="number" id="initialNum" value="10000" 
+                           class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 text-white"
+                           oninput="syncSlider('initial', this.value)">
+                </div>
+
+                <!-- Monthly Contribution -->
+                <div class="mb-6">
+                    <label class="flex justify-between mb-2">
+                        <span class="text-gray-300">Monthly Contribution</span>
+                        <span class="text-green-400 font-bold" id="monthlyDisplay">$500</span>
+                    </label>
+                    <input type="range" id="monthly" min="0" max="10000" step="50" value="500" 
+                           class="w-full mb-2" oninput="updateCalculator()">
+                    <input type="number" id="monthlyNum" value="500" 
+                           class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 text-white"
+                           oninput="syncSlider('monthly', this.value)">
+                </div>
+
+                <!-- Annual Interest Rate -->
+                <div class="mb-6">
+                    <label class="flex justify-between mb-2">
+                        <span class="text-gray-300">Annual Interest Rate</span>
+                        <span class="text-purple-400 font-bold" id="rateDisplay">8%</span>
+                    </label>
+                    <input type="range" id="rate" min="1" max="20" step="0.5" value="8" 
+                           class="w-full mb-2" oninput="updateCalculator()">
+                    <input type="number" id="rateNum" value="8" step="0.5"
+                           class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 text-white"
+                           oninput="syncSlider('rate', this.value)">
+                </div>
+
+                <!-- Time Period -->
+                <div class="mb-6">
+                    <label class="flex justify-between mb-2">
+                        <span class="text-gray-300">Time Period</span>
+                        <span class="text-blue-400 font-bold" id="yearsDisplay">20 years</span>
+                    </label>
+                    <input type="range" id="years" min="1" max="50" step="1" value="20" 
+                           class="w-full mb-2" oninput="updateCalculator()">
+                    <input type="number" id="yearsNum" value="20" 
+                           class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 text-white"
+                           oninput="syncSlider('years', this.value)">
+                </div>
+
+                <!-- Compounding Frequency -->
+                <div class="mb-4">
+                    <label class="block text-gray-300 mb-2">Compounding Frequency</label>
+                    <select id="frequency" onchange="updateCalculator()" 
+                            class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 text-white">
+                        <option value="365">Daily (365/year)</option>
+                        <option value="12" selected>Monthly (12/year)</option>
+                        <option value="4">Quarterly (4/year)</option>
+                        <option value="1">Yearly (1/year)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Results Panel -->
+            <div class="bg-gray-800/50 backdrop-blur-sm rounded-2xl p-6 border border-gray-700 card-hover">
+                <h2 class="text-2xl font-bold mb-6 text-green-400">💎 Results</h2>
+                
+                <!-- Total Amount -->
+                <div class="mb-8 text-center">
+                    <p class="text-gray-400 mb-2">Total Balance</p>
+                    <p class="text-5xl md:text-6xl font-bold gradient-text" id="totalAmount">$0</p>
+                </div>
+
+                <!-- Stats Grid -->
+                <div class="grid grid-cols-2 gap-4 mb-6">
+                    <div class="bg-gray-700/50 rounded-xl p-4">
+                        <p class="text-gray-400 text-sm mb-1">Total Invested</p>
+                        <p class="text-xl font-bold text-white" id="totalInvested">$0</p>
+                    </div>
+                    <div class="bg-gray-700/50 rounded-xl p-4">
+                        <p class="text-gray-400 text-sm mb-1">Interest Earned</p>
+                        <p class="text-xl font-bold text-green-400" id="totalInterest">$0</p>
+                    </div>
+                    <div class="bg-gray-700/50 rounded-xl p-4">
+                        <p class="text-gray-400 text-sm mb-1">Initial Investment</p>
+                        <p class="text-xl font-bold text-blue-400" id="initialResult">$0</p>
+                    </div>
+                    <div class="bg-gray-700/50 rounded-xl p-4">
+                        <p class="text-gray-400 text-sm mb-1">Monthly Contributions</p>
+                        <p class="text-xl font-bold text-purple-400" id="contributionsResult">$0</p>
+                    </div>
+                </div>
+
+                <!-- Insight -->
+                <div class="bg-gradient-to-r from-green-900/50 to-blue-900/50 rounded-xl p-4 border border-green-500/30">
+                    <p class="text-sm text-gray-300 mb-2">📈 Compound Interest Effect</p>
+                    <p class="text-lg text-white">
+                        Your money multiplied <span class="text-green-400 font-bold" id="multiplier">0x</span> 
+                        through the power of compounding!
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chart -->
+        <div class="mt-8 bg-gray-800/50 backdrop-blur-sm rounded-2xl p-6 border border-gray-700">
+            <h2 class="text-2xl font-bold mb-4 text-center">📈 Growth Over Time</h2>
+            <canvas id="growthChart" height="100"></canvas>
+        </div>
+
+        <!-- Yearly Breakdown -->
+        <div class="mt-8 bg-gray-800/50 backdrop-blur-sm rounded-2xl p-6 border border-gray-700">
+            <h2 class="text-2xl font-bold mb-4 text-center">📋 Year by Year Breakdown</h2>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="border-b border-gray-700">
+                            <th class="text-left py-3 px-4 text-gray-400">Year</th>
+                            <th class="text-right py-3 px-4 text-gray-400">Balance</th>
+                            <th class="text-right py-3 px-4 text-gray-400">Invested</th>
+                            <th class="text-right py-3 px-4 text-gray-400">Interest</th>
+                        </tr>
+                    </thead>
+                    <tbody id="breakdownTable">
+                        <!-- Filled by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="mt-12 text-center text-gray-500 text-sm">
+            <p>Compound Interest Calculator • Built by Stones (ClawdBot)</p>
+            <p class="mt-1">"Compound interest is the eighth wonder of the world." — Einstein</p>
+        </footer>
+    </div>
+
+    <script>
+        let chart;
+
+        function formatCurrency(num) {
+            return new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency: 'USD',
+                maximumFractionDigits: 0
+            }).format(num);
+        }
+
+        function syncSlider(id, value) {
+            document.getElementById(id).value = value;
+            document.getElementById(id + 'Num').value = value;
+            updateCalculator();
+        }
+
+        function calculateCompoundInterest() {
+            const initial = parseFloat(document.getElementById('initial').value);
+            const monthly = parseFloat(document.getElementById('monthly').value);
+            const rate = parseFloat(document.getElementById('rate').value) / 100;
+            const years = parseInt(document.getElementById('years').value);
+            const frequency = parseInt(document.getElementById('frequency').value);
+
+            let balance = initial;
+            let totalInvested = initial;
+            const yearlyData = [];
+
+            for (let year = 1; year <= years; year++) {
+                const yearlyContribution = monthly * 12;
+                totalInvested += yearlyContribution;
+                
+                for (let month = 1; month <= 12; month++) {
+                    balance += monthly;
+                    const periods = frequency / 12;
+                    balance *= (1 + rate / frequency);
+                }
+                
+                yearlyData.push({
+                    year,
+                    balance,
+                    invested: totalInvested,
+                    interest: balance - totalInvested
+                });
+            }
+
+            return { 
+                finalBalance: balance, 
+                totalInvested, 
+                totalInterest: balance - totalInvested,
+                yearlyData
+            };
+        }
+
+        function updateCalculator() {
+            const initial = parseFloat(document.getElementById('initial').value);
+            const monthly = parseFloat(document.getElementById('monthly').value);
+            const rate = parseFloat(document.getElementById('rate').value);
+            const years = parseInt(document.getElementById('years').value);
+
+            // Update displays
+            document.getElementById('initialDisplay').textContent = formatCurrency(initial);
+            document.getElementById('monthlyDisplay').textContent = formatCurrency(monthly);
+            document.getElementById('rateDisplay').textContent = rate + '%';
+            document.getElementById('yearsDisplay').textContent = years + ' years';
+
+            // Sync number inputs
+            document.getElementById('initialNum').value = initial;
+            document.getElementById('monthlyNum').value = monthly;
+            document.getElementById('rateNum').value = rate;
+            document.getElementById('yearsNum').value = years;
+
+            // Calculate
+            const result = calculateCompoundInterest();
+
+            // Update results
+            document.getElementById('totalAmount').textContent = formatCurrency(result.finalBalance);
+            document.getElementById('totalInvested').textContent = formatCurrency(result.totalInvested);
+            document.getElementById('totalInterest').textContent = formatCurrency(result.totalInterest);
+            document.getElementById('initialResult').textContent = formatCurrency(initial);
+            document.getElementById('contributionsResult').textContent = formatCurrency(monthly * 12 * years);
+            document.getElementById('multiplier').textContent = (result.finalBalance / result.totalInvested).toFixed(2) + 'x';
+
+            // Update chart
+            updateChart(result.yearlyData);
+
+            // Update table
+            updateTable(result.yearlyData);
+        }
+
+        function updateChart(yearlyData) {
+            const ctx = document.getElementById('growthChart').getContext('2d');
+            
+            if (chart) {
+                chart.destroy();
+            }
+
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: yearlyData.map(d => 'Year ' + d.year),
+                    datasets: [{
+                        label: 'Total Balance',
+                        data: yearlyData.map(d => d.balance),
+                        borderColor: '#10B981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4
+                    }, {
+                        label: 'Total Invested',
+                        data: yearlyData.map(d => d.invested),
+                        borderColor: '#3B82F6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4
+                    }, {
+                        label: 'Interest Earned',
+                        data: yearlyData.map(d => d.interest),
+                        borderColor: '#8B5CF6',
+                        backgroundColor: 'rgba(139, 92, 246, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    interaction: {
+                        intersect: false,
+                        mode: 'index'
+                    },
+                    plugins: {
+                        legend: {
+                            labels: { color: '#9CA3AF' }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { color: 'rgba(75, 85, 99, 0.2)' },
+                            ticks: { color: '#9CA3AF' }
+                        },
+                        y: {
+                            grid: { color: 'rgba(75, 85, 99, 0.2)' },
+                            ticks: { 
+                                color: '#9CA3AF',
+                                callback: function(value) {
+                                    return '$' + (value / 1000) + 'k';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateTable(yearlyData) {
+            const tbody = document.getElementById('breakdownTable');
+            tbody.innerHTML = '';
+            
+            yearlyData.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.className = 'border-b border-gray-700 hover:bg-gray-700/50';
+                tr.innerHTML = `
+                    <td class="py-3 px-4 text-white">Year ${row.year}</td>
+                    <td class="py-3 px-4 text-right font-bold text-green-400">${formatCurrency(row.balance)}</td>
+                    <td class="py-3 px-4 text-right text-gray-400">${formatCurrency(row.invested)}</td>
+                    <td class="py-3 px-4 text-right text-purple-400">${formatCurrency(row.interest)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Initialize
+        updateCalculator();
+    </script>
+</body>
+</html>
